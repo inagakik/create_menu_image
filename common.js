@@ -294,7 +294,7 @@ document.addEventListener("keydown",e=>{
 /* ===== 自動保存（IndexedDB） =====
    各ページで STORE_KEY / IMG と、pageSnapshot・pageRestore・pageRebuild・pageAfterRestore・draw を用意する。
    - 入力欄（#ctl 内）と書式・位置は STORE_KEY に小さな JSON で保存
-   - 画像は縮小した JPEG の Blob を「STORE_KEY:img:キー」に、選んだときだけ保存
+   - 画像は縮小した Blob（透明部分があれば PNG、なければ JPEG）を「STORE_KEY:img:キー」に、選んだときだけ保存
    - data-nosave を付けた入力欄は保存しない */
 const DB_NAME="tsumugiStore";
 let dbPromise=null;
@@ -353,7 +353,17 @@ function snapshot(){
 }
 async function saveAll(){
   clearTimeout(saveTimer);saveTimer=null;
-  try{await idbPut(STORE_KEY,snapshot())}catch(e){}
+  try{await idbPut(STORE_KEY,snapshot());dropPending()}catch(e){}
+}
+// 画面を閉じる途中は IndexedDB への書き込みが間に合わないことがあるので、保存待ちの内容を
+// localStorage にも控えておき、次に開いたときに優先して読む（画像は含まない小さな JSON）
+const pendingKey=()=>"tsumugiPending:"+STORE_KEY;
+function dropPending(){try{localStorage.removeItem(pendingKey())}catch(e){}}
+function readPending(){try{return JSON.parse(localStorage.getItem(pendingKey()))}catch(e){return null}}
+function flushSave(){
+  if(!saveTimer||restoring)return;
+  try{localStorage.setItem(pendingKey(),JSON.stringify(snapshot()))}catch(e){}
+  saveAll();
 }
 function loadImgFrom(src){
   return new Promise(res=>{
@@ -361,7 +371,14 @@ function loadImgFrom(src){
     im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src;
   });
 }
-function shrinkToBlob(img){
+// 透明・半透明の画素があるか
+function hasAlpha(cx,w,h){
+  const d=new Uint32Array(cx.getImageData(0,0,w,h).data.buffer);
+  for(let i=0;i<d.length;i++)if(d[i]>>>24!==255)return true;
+  return false;
+}
+// 保存用に縮小する。JPEG は透明部分が黒くなるので、透明な画像だけ PNG にする
+function shrinkToBlob(img,mayAlpha){
   return new Promise(res=>{
     try{
       const max=1800;
@@ -369,8 +386,10 @@ function shrinkToBlob(img){
       const c=document.createElement("canvas");
       c.width=Math.max(1,Math.round(img.width*sc));
       c.height=Math.max(1,Math.round(img.height*sc));
-      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-      c.toBlob(b=>res(b),"image/jpeg",0.85);
+      const cx=c.getContext("2d");
+      cx.drawImage(img,0,0,c.width,c.height);
+      const png=mayAlpha&&hasAlpha(cx,c.width,c.height);
+      c.toBlob(b=>res(b),png?"image/png":"image/jpeg",0.85);
     }catch(e){res(null)}
   });
 }
@@ -392,13 +411,17 @@ function loadImageFile(k,file,after){
     setThumb(k,url);
     if(after)after(k);
     draw();
-    const blob=await shrinkToBlob(im);
-    if(blob){
+    const blob=await shrinkToBlob(im,file.type!=="image/jpeg");
+    // 縮小している間に削除・差し替えされた画像は保存しない
+    if(blob&&st.img===im){
       try{await idbPut(imgKey(k),blob)}catch(e){}
     }
     scheduleSave();
   };
-  im.onerror=()=>URL.revokeObjectURL(url);
+  im.onerror=()=>{
+    URL.revokeObjectURL(url);
+    alert("この画像は読み込めませんでした。JPEG か PNG の画像を選んでください。");
+  };
   im.src=url;
 }
 function clearImage(k){
@@ -412,7 +435,10 @@ function upgradeSaved(o){
   if(o&&o.v===2)return o;
   const src=o.img||o.pics||{};
   const pos={},legacy={};
+  // 以前の版では、削除した項目の写真も保存に残っていた。使っていない項目の分は引き継がない
+  const unused=Array.isArray(o.pool)?o.pool:[];
   Object.keys(src).forEach(k=>{
+    if(unused.includes(k))return;
     const p=src[k]||{};
     pos[k]={x:p.x,y:p.y,scale:p.scale,img:!!p.data};
     if(p.data)legacy[k]=p.data;
@@ -424,6 +450,8 @@ function upgradeSaved(o){
 async function restoreAll(){
   let raw=null;
   try{raw=await idbGet(STORE_KEY)}catch(e){}
+  const pending=readPending();
+  if(pending)raw=pending;
   if(raw){
     try{
       const o=upgradeSaved(raw);
@@ -453,7 +481,7 @@ async function restoreAll(){
         setThumb(k,url);
       }
       pageAfterRestore();
-      if(o.legacy)await saveAll();
+      if(o.legacy||pending)await saveAll();
     }catch(e){}
   }
   restoring=false;
@@ -464,13 +492,14 @@ function bindAutoSave(){
   box.addEventListener("input",scheduleSave);
   box.addEventListener("change",scheduleSave);
   document.addEventListener("click",()=>scheduleSave());
-  // 画面を離れる・アプリを切り替えるときは待たずに保存
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&saveTimer)saveAll()});
+  // 画面を離れる・閉じる・アプリを切り替えるときは待たずに保存
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushSave()});
+  window.addEventListener("pagehide",flushSave);
   const cl=document.getElementById("clearSaved");
   if(cl)cl.addEventListener("click",async()=>{
     const what=Object.keys(IMG).length?"入力内容と画像":"入力内容";
     if(!confirm("この画面に保存されている"+what+"を消して、最初の状態に戻します。よろしいですか？"))return;
-    restoring=true;clearTimeout(saveTimer);
+    restoring=true;clearTimeout(saveTimer);dropPending();
     try{
       await idbDel(STORE_KEY);
       for(const k of Object.keys(IMG))await idbDel(imgKey(k));

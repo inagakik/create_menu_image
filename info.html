@@ -55,7 +55,7 @@
     display:block;
     border-radius:8px;
     box-shadow:0 10px 30px rgba(35,58,70,.18);
-    touch-action:none;
+    touch-action:manipulation;
     background:var(--paper);
   }
   .controls{display:flex;flex-direction:column;gap:12px}
@@ -627,17 +627,25 @@ function pickTarget(x,y){
 }
 let drag=null;
 const DRAG_MIN=8;
-canvas.style.touchAction="none";
-canvas.addEventListener("pointerdown",e=>{
-  const p=pointerPos(e);
+function pickDrag(p){
   const L=panelLayout();
   const hasPanel=!!(L.name||L.lines.length);
   const inPanel=hasPanel&&p.x>=L.x&&p.x<=L.x+L.w&&p.y>=L.y&&p.y<=L.y+L.h;
-  let t=pickTarget(p.x,p.y);
+  const t=pickTarget(p.x,p.y);
   const panelHit=inPanel&&(!t||t.st===IMG.bg);
-  if(panelHit)t=null;
+  return {panelHit:panelHit,t:panelHit?null:t};
+}
+// 指で動かせるのは文字（下敷き）とアイコン類。背景の上をなぞったときはページをスクロールする
+canvas.addEventListener("touchstart",e=>{
+  if(e.touches.length!==1)return;
+  const g=pickDrag(pointerPos(e.touches[0]));
+  if(g.panelHit||(g.t&&g.t.st!==IMG.bg))e.preventDefault();
+},{passive:false});
+canvas.addEventListener("pointerdown",e=>{
+  const p=pointerPos(e);
+  const {panelHit,t}=pickDrag(p);
   if(!panelHit&&!t)return;
-  drag={x:p.x,y:p.y,moved:0,panel:panelHit,t:t,sx:panelDX,sy:panelDY,ix:t?t.st.x:0,iy:t?t.st.y:0};
+  drag={tapOnly:e.pointerType==="touch"&&!!t&&t.st===IMG.bg,x:p.x,y:p.y,moved:0,panel:panelHit,t:t,sx:panelDX,sy:panelDY,ix:t?t.st.x:0,iy:t?t.st.y:0};
   try{canvas.setPointerCapture(e.pointerId)}catch(err){}
 });
 canvas.addEventListener("pointermove",e=>{
@@ -645,7 +653,7 @@ canvas.addEventListener("pointermove",e=>{
   const p=pointerPos(e);
   const dx=p.x-drag.x,dy=p.y-drag.y;
   drag.moved=Math.max(drag.moved,Math.hypot(dx,dy));
-  if(drag.moved<DRAG_MIN)return;
+  if(drag.moved<DRAG_MIN||drag.tapOnly)return;
   e.preventDefault();
   if(drag.panel){panelDX=drag.sx+dx;panelDY=drag.sy+dy}
   else if(drag.t){drag.t.st.x=drag.ix+dx;drag.t.st.y=drag.iy+dy}
