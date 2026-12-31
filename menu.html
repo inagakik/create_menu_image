@@ -55,7 +55,6 @@
     display:block;
     border-radius:8px;
     box-shadow:0 10px 30px rgba(35,58,70,.18);
-    touch-action:none;
     background:var(--paper);
   }
   .controls{display:flex;flex-direction:column;gap:12px}
@@ -413,18 +412,28 @@ document.getElementById("addItem").addEventListener("click",()=>{
 
 /* ---- 描画 ---- */
 function yen(v){
-  const t=String(v||"").trim();
-  if(!t)return "";
+  const raw=String(v||"").trim();
+  if(!raw)return "";
+  // 数字だけの値段は、全角で入力されていても半角にそろえる
+  const half=raw.replace(/[０-９，]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0));
+  const t=/^[0-9,]+$/.test(half)?half:raw;
   if(/^[0-9]+$/.test(t))return "￥"+Number(t).toLocaleString("ja-JP");
   if(/^[0-9,]+$/.test(t))return "￥"+t;
   return t;
 }
 function descLines(it,maxW){
   if(it.mode==="none")return [];
-  if(it.mode==="text")return wrapByWidth(ctx,it.text,descConf,maxW).filter(s=>s!==""||false);
+  if(it.mode==="text"){
+    // 途中の空行は残し、最後の空行だけ落とす
+    const rows=wrapByWidth(ctx,it.text,descConf,maxW);
+    while(rows.length&&!rows[rows.length-1].trim())rows.pop();
+    return rows;
+  }
   const arr=it.list.map(s=>String(s).trim()).filter(Boolean);
   if(!arr.length)return [];
-  if(it.dir==="v")return arr.map(s=>"・"+s);
+  // 長い項目は折り返し、2行目からは「・」の分だけ字下げする
+  if(it.dir==="v")return arr.flatMap(s=>
+    wrapByWidth(ctx,s,descConf,maxW-measureW(ctx,"・",descConf)).map((r,i)=>(i?"　":"・")+r));
   return wrapByWidth(ctx,arr.map(s=>"・"+s).join("　"),descConf,maxW);
 }
 function layout(scale){
@@ -437,7 +446,7 @@ function layout(scale){
     const lines=descLines(it,maxW/scale);
     if(!name&&!price&&!lines.length)return;
     const nh=(name||price)?Math.round(nameConf.size*scale*1.25):0;
-    const dh=lines.length?Math.round(lines.length*descConf.size*scale*1.5)+10:0;
+    const dh=lines.length?Math.round(lines.length*descConf.size*scale*1.5+10*scale):0;
     blocks.push({name:name,price:price,lines:lines,nh:nh,dh:dh});
     h+=nh+dh+Math.round(42*scale);
   });
@@ -476,10 +485,15 @@ function draw(){
   // 入りきらないときは縮める
   let sc=1,L=layout(1);
   if(L.h>bottom-top&&L.h>0){
-    sc=Math.max(0.55,(bottom-top)/L.h);
-    L=layout(sc);
+    // 縮めると折り返しも減るので、入りきる一番大きい倍率を探す（下限 30%）
+    let lo=0.3,hi=1;
+    for(let i=0;i<8;i++){
+      const mid=(lo+hi)/2;
+      if(layout(mid).h<=bottom-top)lo=mid;else hi=mid;
+    }
+    sc=lo;L=layout(sc);
   }
-  // 55% まで縮めても入りきらない（下にはみ出す）か
+  // 下限まで縮めても入りきらない（下にはみ出す）か
   const overflow=L.h>bottom-top+1;
   const nc=Object.assign({},nameConf,{size:nameConf.size*sc});
   const pc=Object.assign({},priceConf,{size:priceConf.size*sc});
@@ -495,7 +509,7 @@ function draw(){
       cy+=nc.size*0.33;
     }
     if(b.lines.length){
-      cy+=10;
+      cy+=10*sc;
       b.lines.forEach(t=>{
         cy+=dcf.size*1.2;
         drawLine(ctx,t,L.L+L.IND,cy,dcf,"left");
@@ -511,9 +525,11 @@ function draw(){
   const n=document.getElementById("fitNote");
   if(n){
     n.textContent=overflow?"※ 文字を "+Math.round(sc*100)+"% まで縮めても用紙に入りきりません。メニューや説明を減らすか、文字を小さくしてください。"
+      :sc<0.55?"※ 用紙に入れるため、文字を "+Math.round(sc*100)+"% まで縮めています。印刷すると読みにくいので、メニューや説明を減らすのがおすすめです。"
       :sc<1?"※ 用紙に入れるため、文字を "+Math.round(sc*100)+"% に縮めて表示しています。":"※ 用紙に入りきらないときは自動で少し縮めて表示します。";
-    n.style.color=overflow?"#bd6b62":"";
-    n.style.fontWeight=overflow?"700":"";
+    const warn=overflow||sc<0.55;
+    n.style.color=warn?"#bd6b62":"";
+    n.style.fontWeight=warn?"700":"";
   }
 }
 /* ---- 書式 ---- */

@@ -55,7 +55,7 @@
     display:block;
     border-radius:8px;
     box-shadow:0 10px 30px rgba(35,58,70,.18);
-    touch-action:none;
+    touch-action:manipulation;
     background:var(--paper);
   }
   .controls{display:flex;flex-direction:column;gap:12px}
@@ -329,14 +329,17 @@ function dateLabel(){
 const state={};
 const allDefs=[plateDef,...photoDefs];
 allDefs.forEach(p=>state[p.id]={x:0,y:0,scale:1,img:null,thumb:null,drag:false,sx:0,sy:0,ox:0,oy:0});
-// offsets used when the main-dish photo stands in for a missing plate photo
+// offsets used when the first item's photo stands in for a missing plate photo
 state.mainBig={x:0,y:0,scale:1,img:null,drag:false,sx:0,sy:0,ox:0,oy:0};
 // drag offset for the message that sits on the photo
 state.tagline={x:0,y:0,scale:1,img:null,drag:false,sx:0,sy:0,ox:0,oy:0};
 // common.js の保存・画像まわりはこの名前で参照する
 const IMG=state;
-function bigState(){return state.plate.img?state.plate:(state.main.img?state.mainBig:null)}
-function bigImage(){return state.plate.img||state.main.img||null}
+const firstImage=()=>state[order[0]].img;
+function bigState(){return state.plate.img?state.plate:(firstImage()?state.mainBig:null)}
+function bigImage(){return state.plate.img||firstImage()||null}
+// the stand-in photo changed, so its position in the big frame starts over
+function resetMainBig(){state.mainBig.x=state.mainBig.y=0;state.mainBig.scale=1}
 function allStates(){return [state.plate,state.mainBig,state.tagline,...photoDefs.map(p=>state[p.id])]}
 // only items with a ribbon label or a dish name are shown (1-5 items)
 // ids of the rows currently shown, in display order (1 to 5 items)
@@ -351,11 +354,21 @@ function menuLayout(){
   return defs.map((p,i)=>({def:p,x:start+i*gap}));
 }
 
+// drawn once and reused, with a fixed seed, so the texture never changes between redraws or exports
+let paperCv=null;
 function paper(){
+  if(!paperCv)paperCv=makePaper();
+  ctx.drawImage(paperCv,0,0);
+}
+function makePaper(){
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const ctx=cv.getContext("2d");
+  let seed=20260906;
+  const rnd=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
   ctx.fillStyle="#f8f3e8";ctx.fillRect(0,0,W,H);
   // subtle paper flecks
   for(let i=0;i<650;i++){
-    const x=Math.random()*W,y=Math.random()*H,a=.018+Math.random()*.025;
+    const x=rnd()*W,y=rnd()*H,a=.018+rnd()*.025;
     ctx.fillStyle=`rgba(95,72,48,${a})`;ctx.fillRect(x,y,1,1);
   }
   // gingham border
@@ -368,6 +381,7 @@ function paper(){
     ctx.fillStyle=(Math.floor(y/s)%2)?"rgba(91,139,169,.08)":"rgba(91,139,169,.16)";
     ctx.fillRect(0,y,28,s);ctx.fillRect(W-28,y,28,s);
   }
+  return cv;
 }
 function flower(x,y,r=11){
   ctx.save();ctx.fillStyle="#5f86a1";
@@ -575,7 +589,7 @@ function draw(){
     headerEnd=gapX+ctx.measureText(dateStr).width;
   }
   if(headerEnd<958)flower(1008,84,10);
-  // main photo: lunch plate, falling back to the main-dish photo
+  // main photo: lunch plate, falling back to the first item's photo
   const bigImg=bigImage(), bigSt=bigState();
   if(bigImg&&bigSt)clipImage(bigImg,540,440,920,500,bigSt.scale,bigSt.x,bigSt.y,"main");
   else placeholder(540,440,920,500,"ランチプレート写真","main");
@@ -605,7 +619,7 @@ function rebuildControls(){
   [plateDef,...activeDefs()].forEach(p=>{
     const row=document.createElement("div");row.className="photo-row";
     // name each row after its ribbon text so uploads never land on the wrong item
-    const firstLabel=val(photoDefs[0].labelInput).trim()||photoDefs[0].label;
+    const first=activeDefs()[0], firstLabel=val(first.labelInput).trim()||first.label;
     const dish=p.id==="plate"?"":val(p.input).trim();
     const note=p.id==="plate"
       ?`大きい枠の写真/未設定なら「${esc(firstLabel)}」の写真を表示`
@@ -614,7 +628,7 @@ function rebuildControls(){
     const th=row.querySelector(".thumb");if(state[p.id].thumb)th.src=state[p.id].thumb;
     const input=document.createElement("input");input.type="file";input.accept="image/*";input.hidden=true;
     row.querySelector("button").onclick=()=>input.click();
-    input.onchange=()=>{const f=input.files[0];input.value="";if(f)loadImageFile(p.id,f);};
+    input.onchange=()=>{const f=input.files[0];input.value="";if(f)loadImageFile(p.id,f,()=>{if(p.id===order[0])resetMainBig()});};
     row.appendChild(input);box.appendChild(row);
   });
 }
@@ -649,6 +663,12 @@ function pickImageTarget(x,y){
   return null;
 }
 let tapStart=null, tgMoved=false;
+// a finger on the message drags it; anywhere else on the preview scrolls the page
+canvas.addEventListener("touchstart",e=>{
+  if(e.touches.length!==1)return;
+  const q=pointerPos(e.touches[0]);
+  if(hitTagline(q.x,q.y))e.preventDefault();
+},{passive:false});
 canvas.addEventListener("pointerdown",e=>{
   const q=pointerPos(e);
   tapStart={x:q.x,y:q.y};tgMoved=false;
@@ -707,6 +727,7 @@ function clearSlot(id){
 photoDefs.forEach(p=>{
   document.querySelector('button.mini[data-del="'+p.id+'"]').addEventListener("click",()=>{
     if(order.length<=1)return;
+    if(p.id===order[0])resetMainBig();
     order=order.filter(x=>x!==p.id);
     pool.push(p.id);
     clearSlot(p.id);
