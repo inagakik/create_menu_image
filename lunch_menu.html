@@ -55,7 +55,7 @@
     display:block;
     border-radius:8px;
     box-shadow:0 10px 30px rgba(35,58,70,.18);
-    touch-action:none;
+    touch-action:manipulation;
     background:var(--paper);
   }
   .controls{display:flex;flex-direction:column;gap:12px}
@@ -190,17 +190,17 @@
     <div class="preview-wrap"><canvas id="canvas" width="1080" height="1080"></canvas></div>
   </section>
 
-  <section class="panel controls">
+  <section class="panel controls" id="ctl">
     <div class="group">
       <label class="title">タイトル</label>
       <div class="row">
         <input id="headline" type="text" value="本日のランチ">
-        <input id="dateText" type="date" aria-label="日付">
+        <input id="dateText" type="date" aria-label="日付" data-nosave>
       </div>
       <div id="tgRows">
       <div class="row item" id="tgrow-0"><button class="mini" type="button" data-tgdel="0" title="この行を削除" aria-label="この行を削除">&minus;</button><input id="tg-0" type="text" value="" placeholder="写真に重なる一言（1行目）"><button class="mini gear" type="button" data-tgset="0" title="この行の書式" aria-label="この行の書式">書式</button></div>
       <div class="row item" id="tgrow-1"><button class="mini" type="button" data-tgdel="1" title="この行を削除" aria-label="この行を削除">&minus;</button><input id="tg-1" type="text" value="" placeholder="写真に重なる一言（2行目）"><button class="mini gear" type="button" data-tgset="1" title="この行の書式" aria-label="この行の書式">書式</button></div>
-      <div class="row item" id="tgrow-2"><button class="mini" type="button" data-tgdel="2" title="この行を削除" aria-label="この行を削除">&minus;</button><input id="tg-2" type="text" value="" placeholder="写真に重なる一言（3行目）"><button class="mini gear" type="button" data-tgset="2" title="この行の書式" aria-label="この��の書式">書式</button></div>
+      <div class="row item" id="tgrow-2"><button class="mini" type="button" data-tgdel="2" title="この行を削除" aria-label="この行を削除">&minus;</button><input id="tg-2" type="text" value="" placeholder="写真に重なる一言（3行目）"><button class="mini gear" type="button" data-tgset="2" title="この行の書式" aria-label="この行の書式">書式</button></div>
       <div class="row item" id="tgrow-3"><button class="mini" type="button" data-tgdel="3" title="この行を削除" aria-label="この行を削除">&minus;</button><input id="tg-3" type="text" value="" placeholder="写真に重なる一言（4行目）"><button class="mini gear" type="button" data-tgset="3" title="この行の書式" aria-label="この行の書式">書式</button></div>
       <div class="row item" id="tgrow-4"><button class="mini" type="button" data-tgdel="4" title="この行を削除" aria-label="この行を削除">&minus;</button><input id="tg-4" type="text" value="" placeholder="写真に重なる一言（5行目）"><button class="mini gear" type="button" data-tgset="4" title="この行の書式" aria-label="この行の書式">書式</button></div>
       </div>
@@ -232,28 +232,28 @@
 </div>
 
 
-<div class="modal" id="tgModal" hidden>
-  <div class="modal-back" id="tgSetBack"></div>
-  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tgSetTitle">
+<div class="modal" id="fmtModal" hidden>
+  <div class="modal-back" id="fmtBack"></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="fmtTitle">
     <div class="modal-head">
-      <strong id="tgSetTitle">1行目の書式</strong>
-      <button class="modal-close" id="tgSetClose" type="button" aria-label="閉じる">&times;</button>
+      <strong id="fmtTitle">1行目の書式</strong>
+      <button class="modal-close" id="fmtClose" type="button" aria-label="閉じる">&times;</button>
     </div>
     <div class="modal-body">
       <div class="set-row">
         <span class="key">文字サイズ</span>
-        <input id="tgSize" type="range" min="14" max="64" step="1" value="22" aria-label="文字サイズ">
-        <span class="val" id="tgSizeVal">22</span>
+        <input id="fmtSize" type="range" min="14" max="64" step="1" value="22" aria-label="文字サイズ">
+        <span class="val" id="fmtSizeVal">22</span>
       </div>
       <div class="set-row">
         <span class="key">フォント</span>
-        <select id="tgFont" aria-label="フォント"></select>
-        <button class="mini gear" id="tgFontLoad" type="button" title="この端末に入っているフォントを一覧に追加">端末から読込</button>
+        <select id="fmtFont" class="fontsel" aria-label="フォント"></select>
+        <button class="mini gear" id="fontLoad" type="button" title="この端末に入っているフォントを一覧に追加">端末から読込</button>
       </div>
-      <div class="set-row note" id="tgFontNote" hidden><span class="key"></span><span class="msg"></span></div>
-      <div class="set-row">
+      <div class="set-row note" id="fontNote" hidden><span class="msg"></span></div>
+      <div class="set-row" id="fmtAlignRow">
         <span class="key">揃え</span>
-        <div class="seg" id="tgAlign">
+        <div class="seg" id="fmtAlign">
           <button type="button" data-align="left">左寄せ</button>
           <button type="button" data-align="center">中央</button>
           <button type="button" data-align="right">右寄せ</button>
@@ -261,23 +261,22 @@
       </div>
       <div class="set-row">
         <span class="key">文字色</span>
-        <input id="tgColor" type="color" value="#315b78" aria-label="文字色">
+        <input id="fmtColor" type="color" value="#315b78" aria-label="文字色">
       </div>
       <div class="set-row">
         <span class="key">縁取り</span>
-        <label class="chk"><input id="tgStrokeOn" type="checkbox"> つける</label>
-        <input id="tgStrokeColor" type="color" value="#ffffff" aria-label="縁取りの色">
+        <label class="chk"><input id="fmtStrokeOn" type="checkbox"> つける</label>
+        <input id="fmtStrokeColor" type="color" value="#ffffff" aria-label="縁取りの色">
       </div>
-      <div class="set-row">
+      <div class="set-row" id="fmtBgRow">
         <span class="key">背景色</span>
-        <label class="chk"><input id="tgBgOn" type="checkbox"> つける</label>
-        <input id="tgBgColor" type="color" value="#f8f3e8" aria-label="背景の色">
+        <label class="chk"><input id="fmtBgOn" type="checkbox"> つける</label>
+        <input id="fmtBgColor" type="color" value="#f8f3e8" aria-label="背景の色">
       </div>
       <div class="set-note">設定はこの行だけに適用されます。「端末から読込」を押すと、このパソコンにインストール済みのフォントが選択肢に並びます（フォントファイルは同梱していません）。</div>
     </div>
   </div>
 </div>
-
 <div class="modal" id="adjModal" hidden>
   <div class="modal-back" id="adjBack"></div>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="adjTitle">
@@ -300,10 +299,11 @@
     </div>
   </div>
 </div>
+<script src="common.js"></script>
 <script>
+const STORE_KEY="lunch";
 const W=1080,H=1080;
 const canvas=document.getElementById("canvas"), ctx=canvas.getContext("2d");
-const LOGO_SRC="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xNjAgMTMgOTAwIDkwMCIgd2lkdGg9IjY0MCIgaGVpZ2h0PSI2NDAiPjxyZWN0IHg9Ii0xNjAiIHk9IjEzIiB3aWR0aD0iOTAwIiBoZWlnaHQ9IjkwMCIgZmlsbD0iIzE2NWU4NCIvPjxwYXRoIGQ9Ik0gMzEwLDEyMCBDIDM5MCwxMTUgNDc1LDE4MCA1MTAsMjc1IEMgNTQ1LDM3NSA1MzUsNTE1IDQ5NSw2MjUgQyA0NTUsNzM1IDM3NSw4MDUgMjgwLDgwNSBDIDE4NSw4MDUgMTEwLDcyMCA3NSw2MDUgQyA0MCw0OTAgMzUsMzgwIDg1LDMyMCBDIDExNSwyODUgMTY1LDI3NSAxODgsMjQyIEMgMjEwLDIxMCAyMDUsMTY1IDIzNSwxNDAgQyAyNTgsMTIyIDI4NSwxMjEgMzEwLDEyMCBaIiBmaWxsPSJub25lIiBzdHJva2U9IiNGRkZGRkYiIHN0cm9rZS13aWR0aD0iMjAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxnIGZpbGw9IiNGRkZGRkYiPjxwYXRoIGQ9Ik0gMjUwLDIzNSBDIDI5NSwyMTIgMzY1LDIwOCAzOTIsMjQwIEMgNDE4LDI3MiA0MDAsMzIyIDM0MiwzNDAgQyAzMjAsMzQ3IDI5NSwzNDcgMjg4LDMzMiBDIDI4MiwzMTggMjk1LDMwNSAzMTYsMzAwIEMgMzQ4LDI5MiAzNjUsMjc1IDM1MiwyNTggQyAzNDAsMjQyIDI5OCwyNTIgMjYyLDI2OCBDIDI0NSwyNzYgMjMyLDI2OCAyMzIsMjU2IEMgMjMyLDI0NiAyNDAsMjQwIDI1MCwyMzUgWiIvPjxwYXRoIGQ9Ik0gMjM1LDQxOCBMIDI2OCw0MTUgTCAyNzAsMzk4IEMgMjcxLDM4NSAyODgsMzg1IDI5MCwzOTggTCAyOTEsNDEzIEwgMzIyLDQxMCBDIDMzNCw0MDkgMzM2LDQyOCAzMjIsNDMxIEwgMjkyLDQzNCBMIDI5Miw0NTggQyAyOTgsNDY4IDI5OCw0ODggMjg2LDUwMiBMIDI4NSw1MjIgQyAyODUsNTMyIDI5Miw1MzYgMzA4LDUzNiBDIDMyNiw1MzYgMzQwLDUzMCAzNDYsNTEyIEMgMzUwLDQ5OCAzNTgsNDk0IDM2OCw0OTggQyAzNzYsNTAyIDM3OCw1MTIgMzc0LDUyNCBDIDM2NSw1NTIgMzM4LDU2NCAzMDIsNTY0IEMgMjY4LDU2NCAyNTIsNTUwIDI1Miw1MjAgTCAyNTIsNTEwIEMgMjMyLDUwOCAyMjAsNDkyIDIyMiw0NzIgQyAyMjQsNDUyIDI0MCw0NDIgMjU4LDQ0MiBMIDI1OCw0MzcgTCAyMzYsNDM5IEMgMjIyLDQ0MCAyMjEsNDE5IDIzNSw0MTggWiBNIDI1OCw0NjQgQyAyNDgsNDY0IDI0NCw0NzAgMjQ0LDQ3OCBDIDI0NCw0ODYgMjQ5LDQ5MiAyNTgsNDkyIEMgMjY2LDQ5MiAyNzEsNDg1IDI3MSw0NzggQyAyNzEsNDcwIDI2Niw0NjQgMjU4LDQ2NCBaIi8+PHBhdGggZD0iTSAzNTgsNDAyIEMgMzY2LDM5NiAzNzgsNDAyIDM4OCw0MTggQyAzOTYsNDMyIDM5Niw0NDUgMzg2LDQ1MCBDIDM3Niw0NTYgMzYyLDQ0NiAzNTQsNDMyIEMgMzQ2LDQxOCAzNDksNDA4IDM1OCw0MDIgWiIvPjxwYXRoIGQ9Ik0gMjMyLDYyNSBDIDI2OCw2MjIgMzA4LDYxOCAzMzgsNjEyIEMgMzUwLDYxMCAzNTQsNjI5IDM0MCw2MzMgQyAzMDgsNjQwIDI3MCw2NDQgMjM0LDY0NyBDIDIyMCw2NDggMjE4LDYyNiAyMzIsNjI1IFoiLz48cGF0aCBkPSJNIDIyNiw2NjUgQyAyNjYsNjYyIDMxMCw2NTYgMzQ0LDY0OSBDIDM1OCw2NDYgMzYyLDY2NyAzNDgsNjcxIEMgMzE0LDY3OCAyNjgsNjg0IDIyOCw2ODcgQyAyMTQsNjg4IDIxMiw2NjYgMjI2LDY2NSBaIi8+PHBhdGggZD0iTSAyNzIsNjA2IEMgMjcxLDU5MyAyOTIsNTkxIDI5NCw2MDQgQyAyOTgsNjMyIDMwNCw2NTggMzEyLDY4NCBDIDMyMCw3MDIgMzE2LDcxOCAyOTgsNzE4IEMgMjc0LDcxOCAyNTgsNzIyIDI1OCw3MzIgQyAyNTgsNzQyIDI3Niw3NDYgMzA0LDc0NiBMIDMyMiw3NDYgQyAzMzYsNzQ2IDMzNiw3NjggMzIyLDc2OCBMIDMwMCw3NjggQyAyNTYsNzY4IDIzMiw3NTYgMjMyLDczMiBDIDIzMiw3MDggMjU0LDY5NiAyODYsNjk2IEMgMjgxLDY3MCAyNzUsNjM4IDI3Miw2MDYgWiIvPjxwYXRoIGQ9Ik0gMzU4LDU5NiBDIDM2NSw1OTIgMzc0LDU5OCAzNzgsNjA4IEMgMzgyLDYxNiAzNzgsNjI0IDM3MCw2MjYgQyAzNjIsNjI4IDM1NCw2MjEgMzUxLDYxMSBDIDM0OCw2MDMgMzUxLDU5OSAzNTgsNTk2IFoiLz48cGF0aCBkPSJNIDM4Miw1ODIgQyAzODksNTc4IDM5OCw1ODQgNDAyLDU5NCBDIDQwNiw2MDIgNDAyLDYxMCAzOTQsNjEyIEMgMzg2LDYxNCAzNzgsNjA3IDM3NSw1OTcgQyAzNzIsNTg5IDM3NSw1ODUgMzgyLDU4MiBaIi8+PC9nPjwvc3ZnPgo=";
 const logoImg=new Image();
 let logoReady=false;
 logoImg.onload=()=>{logoReady=true;draw()};
@@ -316,9 +316,6 @@ const photoDefs=[
   {id:"salad",label:"サラダ",input:"saladName",labelInput:"saladLabel",shape:"circle"},
   {id:"dessert",label:"デザート",input:"dessertName",labelInput:"dessertLabel",shape:"circle"}
 ];
-const val=id=>{const el=document.getElementById(id);return el?el.value:""};
-const on=id=>{const el=document.getElementById(id);return !!(el&&el.checked)};
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const WEEKDAYS=["日","月","火","水","木","金","土"];
 // "2026-09-06" -> "9月6日（日）"空欄なら日付を描かない）
 function dateLabel(){
@@ -329,16 +326,20 @@ function dateLabel(){
   if(isNaN(dt))return "";
   return `${m}月${d}日（${WEEKDAYS[dt.getDay()]}）`;
 }
-const photos={};
 const state={};
 const allDefs=[plateDef,...photoDefs];
-allDefs.forEach(p=>state[p.id]={x:0,y:0,scale:1,img:null,drag:false,sx:0,sy:0,ox:0,oy:0});
-// offsets used when the main-dish photo stands in for a missing plate photo
+allDefs.forEach(p=>state[p.id]={x:0,y:0,scale:1,img:null,thumb:null,drag:false,sx:0,sy:0,ox:0,oy:0});
+// offsets used when the first item's photo stands in for a missing plate photo
 state.mainBig={x:0,y:0,scale:1,img:null,drag:false,sx:0,sy:0,ox:0,oy:0};
 // drag offset for the message that sits on the photo
 state.tagline={x:0,y:0,scale:1,img:null,drag:false,sx:0,sy:0,ox:0,oy:0};
-function bigState(){return state.plate.img?state.plate:(state.main.img?state.mainBig:null)}
-function bigImage(){return state.plate.img||state.main.img||null}
+// common.js の保存・画像まわりはこの名前で参照する
+const IMG=state;
+const firstImage=()=>state[order[0]].img;
+function bigState(){return state.plate.img?state.plate:(firstImage()?state.mainBig:null)}
+function bigImage(){return state.plate.img||firstImage()||null}
+// the stand-in photo changed, so its position in the big frame starts over
+function resetMainBig(){state.mainBig.x=state.mainBig.y=0;state.mainBig.scale=1}
 function allStates(){return [state.plate,state.mainBig,state.tagline,...photoDefs.map(p=>state[p.id])]}
 // only items with a ribbon label or a dish name are shown (1-5 items)
 // ids of the rows currently shown, in display order (1 to 5 items)
@@ -353,14 +354,21 @@ function menuLayout(){
   return defs.map((p,i)=>({def:p,x:start+i*gap}));
 }
 
-function roundedRect(c,x,y,w,h,r){
-  c.beginPath();c.roundRect(x,y,w,h,r);c.closePath();
-}
+// drawn once and reused, with a fixed seed, so the texture never changes between redraws or exports
+let paperCv=null;
 function paper(){
+  if(!paperCv)paperCv=makePaper();
+  ctx.drawImage(paperCv,0,0);
+}
+function makePaper(){
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const ctx=cv.getContext("2d");
+  let seed=20260906;
+  const rnd=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
   ctx.fillStyle="#f8f3e8";ctx.fillRect(0,0,W,H);
   // subtle paper flecks
   for(let i=0;i<650;i++){
-    const x=Math.random()*W,y=Math.random()*H,a=.018+Math.random()*.025;
+    const x=rnd()*W,y=rnd()*H,a=.018+rnd()*.025;
     ctx.fillStyle=`rgba(95,72,48,${a})`;ctx.fillRect(x,y,1,1);
   }
   // gingham border
@@ -373,6 +381,7 @@ function paper(){
     ctx.fillStyle=(Math.floor(y/s)%2)?"rgba(91,139,169,.08)":"rgba(91,139,169,.16)";
     ctx.fillRect(0,y,28,s);ctx.fillRect(W-28,y,28,s);
   }
+  return cv;
 }
 function flower(x,y,r=11){
   ctx.save();ctx.fillStyle="#5f86a1";
@@ -394,17 +403,6 @@ function drawLogo(cx,cy,size){
 }
 // message on the photo: size, line height, and padding from the photo edge
 // message on the photo: every line keeps its own format
-const TG_FONTS=[
-  {id:"mincho",label:"明朝（標準）",css:'"Noto Serif JP","Yu Mincho","MS Mincho",serif'},
-  {id:"gothic",label:"ゴシック",css:'"Noto Sans JP","Yu Gothic",Meiryo,sans-serif'}
-];
-function fontCss(id){
-  if(typeof id==="string"&&id.slice(0,6)==="local:"){
-    const fam=id.slice(6).replace(/["\\]/g,"");
-    return '"'+fam+'","Noto Sans JP","Yu Gothic",sans-serif';
-  }
-  const f=TG_FONTS.find(x=>x.id===id);return f?f.css:TG_FONTS[0].css
-}
 const TG_MAX=5, TG_PAD=34;
 const tgDefault=()=>({size:22,font:"mincho",align:"right",color:"#315b78",
   strokeOn:false,strokeColor:"#ffffff",bgOn:false,bgColor:"#f8f3e8"});
@@ -591,7 +589,7 @@ function draw(){
     headerEnd=gapX+ctx.measureText(dateStr).width;
   }
   if(headerEnd<958)flower(1008,84,10);
-  // main photo: lunch plate, falling back to the main-dish photo
+  // main photo: lunch plate, falling back to the first item's photo
   const bigImg=bigImage(), bigSt=bigState();
   if(bigImg&&bigSt)clipImage(bigImg,540,440,920,500,bigSt.scale,bigSt.x,bigSt.y,"main");
   else placeholder(540,440,920,500,"ランチプレート写真","main");
@@ -621,28 +619,18 @@ function rebuildControls(){
   [plateDef,...activeDefs()].forEach(p=>{
     const row=document.createElement("div");row.className="photo-row";
     // name each row after its ribbon text so uploads never land on the wrong item
-    const firstLabel=val(photoDefs[0].labelInput).trim()||photoDefs[0].label;
+    const first=activeDefs()[0], firstLabel=val(first.labelInput).trim()||first.label;
     const dish=p.id==="plate"?"":val(p.input).trim();
     const note=p.id==="plate"
       ?`大きい枠の写真/未設定なら「${esc(firstLabel)}」の写真を表示`
-      :(dish?`料理名：${esc(dish)}`:"ク��ックして写真を選択");
+      :(dish?`料理名：${esc(dish)}`:"クリックして写真を選択");
     row.innerHTML=`<img class="thumb" id="thumb-${p.id}" alt=""><div><div class="photo-name">${esc(p.id==="plate"?p.label:(val(p.labelInput).trim()||p.label))}</div><div class="photo-note">${note}</div></div><button class="secondary">選択</button>`;
     const th=row.querySelector(".thumb");if(state[p.id].thumb)th.src=state[p.id].thumb;
     const input=document.createElement("input");input.type="file";input.accept="image/*";input.hidden=true;
     row.querySelector("button").onclick=()=>input.click();
-    input.onchange=()=>{if(input.files[0])loadPhoto(p.id,input.files[0]);};
+    input.onchange=()=>{const f=input.files[0];input.value="";if(f)loadImageFile(p.id,f,()=>{if(p.id===order[0])resetMainBig()});};
     row.appendChild(input);box.appendChild(row);
   });
-}
-function loadPhoto(id,file){
-  const url=URL.createObjectURL(file),img=new Image();
-  img.onload=()=>{state[id].img=img;state[id].x=state[id].y=0;state[id].scale=1;
-    const data=shrinkToData(img);
-    state[id].data=data;
-    state[id].thumb=data||url;
-    const t=document.getElementById("thumb-"+id);if(t)t.src=data||url;
-    draw();scheduleSave();};
-  img.src=url;
 }
 function pointerPos(e){
   const r=canvas.getBoundingClientRect();
@@ -675,6 +663,12 @@ function pickImageTarget(x,y){
   return null;
 }
 let tapStart=null, tgMoved=false;
+// a finger on the message drags it; anywhere else on the preview scrolls the page
+canvas.addEventListener("touchstart",e=>{
+  if(e.touches.length!==1)return;
+  const q=pointerPos(e.touches[0]);
+  if(hitTagline(q.x,q.y))e.preventDefault();
+},{passive:false});
 canvas.addEventListener("pointerdown",e=>{
   const q=pointerPos(e);
   tapStart={x:q.x,y:q.y};tgMoved=false;
@@ -725,14 +719,15 @@ function renderRows(){
   document.getElementById("addItem").hidden=order.length>=5;
 }
 function clearSlot(id){
-  const def=photoDefs.find(p=>p.id===id), st=state[id];
-  st.img=null;st.thumb=null;st.x=0;st.y=0;st.scale=1;
+  const def=photoDefs.find(p=>p.id===id);
+  clearImage(id);
   document.getElementById(def.labelInput).value="";
   document.getElementById(def.input).value="";
 }
 photoDefs.forEach(p=>{
   document.querySelector('button.mini[data-del="'+p.id+'"]').addEventListener("click",()=>{
     if(order.length<=1)return;
+    if(p.id===order[0])resetMainBig();
     order=order.filter(x=>x!==p.id);
     pool.push(p.id);
     clearSlot(p.id);
@@ -783,110 +778,18 @@ document.getElementById("tgAdd").addEventListener("click",()=>{
   document.getElementById("tg-"+i).focus();
 });
 
-// ---- per-line format modal ----
-const tgModal=document.getElementById("tgModal"), tgFontSel=document.getElementById("tgFont");
-let tgEditing=0;
-const FONT_STORE="tsumugiLocalFonts";
-let localFams=[];
-try{const s=localStorage.getItem(FONT_STORE);if(s)localFams=JSON.parse(s)||[]}catch(e){localFams=[]}
-function buildFontOptions(){
-  const keep=tgFontSel.value;
-  tgFontSel.innerHTML="";
-  const g1=document.createElement("optgroup");g1.label="標準";
-  TG_FONTS.forEach(f=>{
-    const o=document.createElement("option");o.value=f.id;o.textContent=f.label;g1.appendChild(o);
-  });
-  tgFontSel.appendChild(g1);
-  if(localFams.length){
-    const g2=document.createElement("optgroup");g2.label="この端末のフォント";
-    localFams.forEach(fam=>{
-      const o=document.createElement("option");o.value="local:"+fam;o.textContent=fam;g2.appendChild(o);
-    });
-    tgFontSel.appendChild(g2);
-  }
-  tgFontSel.value=keep;
-}
-function ensureFontOption(v){
-  if(!v||tgFontSel.querySelector('option[value="'+CSS.escape(v)+'"]'))return;
-  if(v.slice(0,6)!=="local:")return;
-  localFams.push(v.slice(6));buildFontOptions();
-}
-function fontNote(msg){
-  const row=document.getElementById("tgFontNote");
-  row.hidden=!msg;row.querySelector(".msg").textContent=msg||"";
-}
-async function loadLocalFonts(){
-  if(!window.queryLocalFonts){
-    fontNote("このブラウザでは端末のフォント一覧を取得できません（パソコンの Chrome / Edge のみ対応）。標準の明朝・ゴシックでの表示になります。");
-    return;
-  }
-  try{
-    const fonts=await window.queryLocalFonts();
-    const set=new Set();
-    fonts.forEach(f=>{if(f.family)set.add(f.family)});
-    localFams=Array.from(set).sort((a,b)=>a.localeCompare(b,"ja"));
-    try{localStorage.setItem(FONT_STORE,JSON.stringify(localFams))}catch(e){}
-    buildFontOptions();
-    fontNote(localFams.length+"件のフォントを読み込みました。一覧の「この端末のフォント」から選べます（他の人の端末にないフォントは標準の書体で表示されます）。");
-  }catch(e){
-    fontNote("フォントの読み込みが許可されませんでした。ブラウザのアドレスバーのアイコンから「フォント」を許可にして、もう一度お試しください。");
-  }
-}
-buildFontOptions();
-document.getElementById("tgFontLoad").addEventListener("click",loadLocalFonts);
-function paintTgAlign(a){
-  document.querySelectorAll("#tgAlign button").forEach(b=>b.classList.toggle("on",b.dataset.align===a));
-}
-function openTgSet(i){
-  tgEditing=i;
-  const c=tgConf[i];
-  document.getElementById("tgSetTitle").textContent=(tgOrder.indexOf(i)+1)+"行目の書式";
-  document.getElementById("tgSize").value=c.size;
-  document.getElementById("tgSizeVal").textContent=c.size;
-  ensureFontOption(c.font);
-  tgFontSel.value=c.font;
-  fontNote(localFams.length?"":"「端末から読込」を押すと、このパソコンのフォントが選択肢に並びます。");
-  document.getElementById("tgColor").value=c.color;
-  document.getElementById("tgStrokeOn").checked=c.strokeOn;
-  document.getElementById("tgStrokeColor").value=c.strokeColor;
-  document.getElementById("tgBgOn").checked=c.bgOn;
-  document.getElementById("tgBgColor").value=c.bgColor;
-  paintTgAlign(c.align);
-  tgModal.hidden=false;
-}
+// ---- per-line format: common.js の書式ダイアログを使う ----
 document.querySelectorAll("button.gear[data-tgset]").forEach(b=>{
-  b.addEventListener("click",()=>openTgSet(Number(b.dataset.tgset)));
-});
-const closeTgSet=()=>{tgModal.hidden=true};
-document.getElementById("tgSetClose").addEventListener("click",closeTgSet);
-document.getElementById("tgSetBack").addEventListener("click",closeTgSet);
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeTgSet()});
-function bindTg(id,fn){
-  const el=document.getElementById(id);
-  const handler=()=>{fn(tgConf[tgEditing],el);draw()};
-  el.addEventListener("input",handler);el.addEventListener("change",handler);
-}
-bindTg("tgSize",(c,el)=>{c.size=Number(el.value);document.getElementById("tgSizeVal").textContent=el.value});
-bindTg("tgFont",(c,el)=>{c.font=el.value});
-bindTg("tgColor",(c,el)=>{c.color=el.value});
-bindTg("tgStrokeOn",(c,el)=>{c.strokeOn=el.checked});
-bindTg("tgStrokeColor",(c,el)=>{c.strokeColor=el.value});
-bindTg("tgBgOn",(c,el)=>{c.bgOn=el.checked});
-bindTg("tgBgColor",(c,el)=>{c.bgColor=el.value});
-document.querySelectorAll("#tgAlign button").forEach(b=>{
-  b.addEventListener("click",()=>{tgConf[tgEditing].align=b.dataset.align;paintTgAlign(b.dataset.align);draw()});
+  b.addEventListener("click",()=>{
+    const i=Number(b.dataset.tgset);
+    openFmt(tgConf[i],(tgOrder.indexOf(i)+1)+"行目の書式",14,64);
+  });
 });
 renderTgRows();
-document.getElementById("reset").onclick=()=>{allStates().forEach(st=>{st.x=st.y=0;st.scale=1});draw()};
+document.getElementById("reset").onclick=()=>{allStates().forEach(st=>{st.x=st.y=0;st.scale=1});draw();scheduleSave()};
 // file name stamp: the chosen date, or today when the date field is empty
-function fileStamp(){
-  const v=val("dateText");
-  const d=v?new Date(v+"T00:00:00"):new Date();
-  const p=n=>String(n).padStart(2,"0");
-  return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`;
-}
 document.getElementById("export").onclick=()=>{
-  const a=document.createElement("a");a.download=`tsumugi_gohan_${fileStamp()}.png`;a.href=canvas.toDataURL("image/png");a.click();
+  exportPng(canvas,`tsumugi_gohan_${fileStamp(val("dateText"))}.png`);
 };
 (function(){
   const t=new Date();
@@ -894,212 +797,24 @@ document.getElementById("export").onclick=()=>{
   document.getElementById("dateText").value=`${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}`;
 })();
 rebuildControls();draw();
-// help modal
-const helpModal=document.getElementById("helpModal");
-const setHelp=open=>{if(helpModal)helpModal.hidden=!open};
-document.addEventListener("keydown",e=>{if(e.key==="Escape")setHelp(false)});
-
-/* ---- pictures move only inside this dialog (easier on a phone) ---- */
-const adjModal=document.getElementById("adjModal");
-const adjCv=document.getElementById("adjCanvas"), adjCtx=adjCv.getContext("2d");
-let adjT=null;
-function drawAdjust(){
-  if(!adjT)return;
-  const f=adjT.f, cw=Math.round(adjT.cw*f), ch=Math.round(adjT.ch*f);
-  if(adjCv.width!==cw||adjCv.height!==ch){adjCv.width=cw;adjCv.height=ch;}
-  const st=adjT.st, img=adjT.img;
-  adjCtx.clearRect(0,0,cw,ch);
-  adjCtx.fillStyle="#dce8ed";adjCtx.fillRect(0,0,cw,ch);
-  adjCtx.save();
-  if(adjT.shape==="circle"){adjCtx.beginPath();adjCtx.arc(cw/2,ch/2,Math.min(cw,ch)/2,0,Math.PI*2);adjCtx.clip();}
-  else{roundedRect(adjCtx,0,0,cw,ch,32*f);adjCtx.clip();}
-  const iw=img.width, ih=img.height;
-  const sc=Math.max(cw/iw,ch/ih)*st.scale;
-  adjCtx.drawImage(img,cw/2-iw*sc/2+st.x*f,ch/2-ih*sc/2+st.y*f,iw*sc,ih*sc);
-  adjCtx.restore();
-  const pct=Math.round(st.scale*100);
-  document.getElementById("adjZoom").value=pct;
-  document.getElementById("adjZoomVal").textContent=pct+"%";
-}
-function openAdjust(t){
-  adjT=t;
-  document.getElementById("adjTitle").textContent=t.title;
-  adjModal.hidden=false;
-  drawAdjust();
-}
-function closeAdjust(){adjModal.hidden=true;adjT=null;adjPts.clear();adjG=null;draw();scheduleSave();}
-document.getElementById("adjClose").addEventListener("click",closeAdjust);
-document.getElementById("adjBack").addEventListener("click",closeAdjust);
-document.getElementById("adjDone").addEventListener("click",closeAdjust);
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!adjModal.hidden)closeAdjust()});
-document.getElementById("adjReset").addEventListener("click",()=>{
-  if(!adjT)return;
-  adjT.st.x=0;adjT.st.y=0;adjT.st.scale=1;drawAdjust();draw();
-});
-document.getElementById("adjZoom").addEventListener("input",e=>{
-  if(!adjT)return;
-  adjT.st.scale=Math.max(.5,Math.min(4,Number(e.target.value)/100));drawAdjust();draw();
-});
-const adjPts=new Map();
-let adjG=null;
-const adjAvg=a=>({x:a.reduce((s,p)=>s+p.x,0)/a.length,y:a.reduce((s,p)=>s+p.y,0)/a.length});
-const adjDist=a=>a.length<2?0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
-function adjStart(){
-  if(!adjT)return;
-  const a=[...adjPts.values()], c=adjAvg(a);
-  adjG={n:a.length,cx:c.x,cy:c.y,d:adjDist(a),x:adjT.st.x,y:adjT.st.y,scale:adjT.st.scale};
-}
-adjCv.addEventListener("pointerdown",e=>{
-  if(!adjT)return;
-  e.preventDefault();
-  try{adjCv.setPointerCapture(e.pointerId)}catch(err){}
-  adjPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  adjStart();
-});
-adjCv.addEventListener("pointermove",e=>{
-  if(!adjT||!adjG||!adjPts.has(e.pointerId))return;
-  adjPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  const a=[...adjPts.values()];
-  if(a.length!==adjG.n){adjStart();return}
-  const rect=adjCv.getBoundingClientRect();
-  const k=rect.width?adjT.cw/rect.width:1;
-  const c=adjAvg(a);
-  adjT.st.x=adjG.x+(c.x-adjG.cx)*k;
-  adjT.st.y=adjG.y+(c.y-adjG.cy)*k;
-  if(a.length>=2&&adjG.d>0)adjT.st.scale=Math.max(.5,Math.min(4,adjG.scale*adjDist(a)/adjG.d));
-  drawAdjust();
-});
-function adjEnd(e){
-  if(!adjPts.has(e.pointerId))return;
-  adjPts.delete(e.pointerId);
-  if(adjPts.size)adjStart();
-  else{adjG=null;draw();scheduleSave();}
-}
-adjCv.addEventListener("pointerup",adjEnd);
-adjCv.addEventListener("pointercancel",adjEnd);
-adjCv.addEventListener("wheel",e=>{
-  if(!adjT)return;
-  e.preventDefault();
-  adjT.st.scale=Math.max(.5,Math.min(4,adjT.st.scale*(e.deltaY<0?1.06:.94)));
-  drawAdjust();draw();
-},{passive:false});
-
-/* ---- keeps the text and the chosen pictures even if the page reloads ---- */
-const STORE_KEY="lunch";
-let saveTimer=null, restoring=true;
-function scheduleSave(){
-  if(restoring)return;
-  clearTimeout(saveTimer);
-  saveTimer=setTimeout(saveAll,700);
-}
-function idbOpen(){
-  return new Promise((res,rej)=>{
-    const r=indexedDB.open("tsumugiStore",1);
-    r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("kv"))r.result.createObjectStore("kv")};
-    r.onsuccess=()=>res(r.result);
-    r.onerror=()=>rej(r.error);
-  });
-}
-async function idbPut(k,v){
-  const db=await idbOpen();
-  await new Promise((res,rej)=>{
-    const tx=db.transaction("kv","readwrite");
-    tx.objectStore("kv").put(v,k);
-    tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);
-  });
-}
-async function idbGet(k){
-  const db=await idbOpen();
-  return new Promise((res,rej)=>{
-    const tx=db.transaction("kv","readonly");
-    const q=tx.objectStore("kv").get(k);
-    q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);
-  });
-}
-async function idbDel(k){
-  const db=await idbOpen();
-  await new Promise((res,rej)=>{
-    const tx=db.transaction("kv","readwrite");
-    tx.objectStore("kv").delete(k);
-    tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);
-  });
-}
-// a picture is kept as a shrunken JPEG so it survives a reload
-function shrinkToData(img){
-  try{
-    const max=1800, s=Math.min(1,max/Math.max(img.width,img.height));
-    const c=document.createElement("canvas");
-    c.width=Math.max(1,Math.round(img.width*s));
-    c.height=Math.max(1,Math.round(img.height*s));
-    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-    return c.toDataURL("image/jpeg",0.85);
-  }catch(e){return null}
-}
-function snapshot(){
-  const inputs={};
-  document.querySelectorAll("section.controls input").forEach(el=>{
-    if(!el.id||el.type==="file")return;
-    inputs[el.id]=el.type==="checkbox"?el.checked:el.value;
-  });
-  const pics={};
-  Object.keys(state).forEach(k=>{
-    const st=state[k];
-    pics[k]={x:st.x,y:st.y,scale:st.scale,data:st.data||null};
-  });
-  return {v:1,at:Date.now(),inputs,pics,
-    order:order.slice(),pool:pool.slice(),
-    tgOrder:tgOrder.slice(),tgPool:tgPool.slice(),
+/* ---- 保存・復元の連携（common.js から呼ばれる） ----
+   日付（dateText）は保存しない。開くたびに今日の日付になる */
+function pageSnapshot(){
+  return {order:order.slice(),pool:pool.slice(),tgOrder:tgOrder.slice(),tgPool:tgPool.slice(),
     tgConf:tgConf.map(c=>Object.assign({},c))};
 }
-async function saveAll(){try{await idbPut(STORE_KEY,snapshot())}catch(e){}}
-function loadImgFrom(data){
-  return new Promise(res=>{
-    const im=new Image();
-    im.onload=()=>res(im);im.onerror=()=>res(null);
-    im.src=data;
-  });
+function pageRestore(x){
+  const ids=photoDefs.map(p=>p.id);
+  const okIds=a=>Array.isArray(a)&&a.every(id=>ids.includes(id));
+  const okTg=a=>Array.isArray(a)&&a.every(i=>Number.isInteger(i)&&i>=0&&i<TG_MAX);
+  if(okIds(x.order)&&x.order.length&&okIds(x.pool)){order=x.order.slice();pool=x.pool.slice()}
+  if(okTg(x.tgOrder)&&x.tgOrder.length&&okTg(x.tgPool)){tgOrder=x.tgOrder.slice();tgPool=x.tgPool.slice()}
+  if(Array.isArray(x.tgConf))x.tgConf.forEach((c,i)=>{if(c&&tgConf[i])tgConf[i]=Object.assign(tgDefault(),c)});
 }
-async function restoreAll(){
-  let rec=null;
-  try{rec=await idbGet(STORE_KEY)}catch(e){}
-  if(rec){
-    if(rec.inputs)Object.entries(rec.inputs).forEach(([id,v])=>{
-      const el=document.getElementById(id);
-      if(!el)return;
-      if(el.type==="checkbox")el.checked=!!v;else el.value=v;
-    });
-    if(Array.isArray(rec.order))order=rec.order.slice();
-    if(Array.isArray(rec.pool))pool=rec.pool.slice();
-    if(Array.isArray(rec.tgOrder))tgOrder=rec.tgOrder.slice();
-    if(Array.isArray(rec.tgPool))tgPool=rec.tgPool.slice();
-    if(Array.isArray(rec.tgConf))rec.tgConf.forEach((c,i)=>{if(c&&tgConf[i])tgConf[i]=Object.assign(tgDefault(),c)});
-    if(rec.pics){
-      for(const k of Object.keys(rec.pics)){
-        const st=state[k], p=rec.pics[k];
-        if(!st||!p)continue;
-        st.x=p.x||0;st.y=p.y||0;st.scale=p.scale||1;
-        if(p.data){
-          const im=await loadImgFrom(p.data);
-          if(im){st.img=im;st.data=p.data;st.thumb=p.data;}
-        }
-      }
-    }
-    renderRows();renderTgRows();rebuildControls();
-  }
-  restoring=false;
-  draw();
-}
+function pageRebuild(){renderRows();renderTgRows()}
+function pageAfterRestore(){rebuildControls()}
+bindAutoSave();
 restoreAll();
-const ctlBox=document.querySelector("section.controls");
-ctlBox.addEventListener("input",scheduleSave);
-ctlBox.addEventListener("change",scheduleSave);
-document.addEventListener("click",()=>scheduleSave());
-document.getElementById("clearSaved").addEventListener("click",async()=>{
-  if(!confirm("\u4fdd\u5b58\u3055\u308c\u3066\u3044\u308b\u5165\u529b\u5185\u5bb9\u3068\u753b\u50cf\u3092\u6d88\u3057\u3066\u3001\u6700\u521d\u306e\u72b6\u614b\u306b\u623b\u3057\u307e\u3059\u3002\u3088\u308d\u3057\u3044\u3067\u3059\u304b\uff1f"))return;
-  restoring=true;
-  try{await idbDel(STORE_KEY)}catch(e){}
-  location.reload();
-});
 </script>
 </body>
 </html>
